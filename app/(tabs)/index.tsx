@@ -1,98 +1,110 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useCallback } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StatusBar } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { Plus, Bell, Sparkles } from 'lucide-react-native';
+import { useTransactionStore } from '../../store/useTransactionStore';
+import { useAccountStore } from '../../store/useAccountStore';
+import BalanceCard from '../../components/BalanceCard';
+import TransactionItem from '../../components/TransactionItem';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+const HomeScreen = () => {
+  const router = useRouter();
+  const { transactions, fetchTransactions, loading } = useTransactionStore();
+  const { accounts, getTotalBalance } = useAccountStore();
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  // 安全获取总余额
+  const safeTotalBalance = getTotalBalance ? getTotalBalance() : 0;
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useFocusEffect(
+    useCallback(() => {
+      fetchTransactions();
+    }, [])
   );
-}
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+  return (
+    <View className="flex-1 bg-gray-50">
+      <StatusBar barStyle="dark-content" />
+      <SafeAreaView className="flex-1">
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 100 }}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchTransactions} />}
+        >
+          {/* 顶部栏 */}
+          <View className="flex-row justify-between items-center px-6 pt-4 mb-6">
+            <View>
+              <Text className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">
+                {new Date().toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' })}
+              </Text>
+              <Text className="text-2xl font-extrabold text-gray-900">我的钱包</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} className="w-10 h-10 bg-white rounded-full items-center justify-center shadow-sm border border-gray-100">
+              <Bell size={20} color="#374151" />
+              <View className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white" />
+            </TouchableOpacity>
+          </View>
+
+          {/* 资产卡片区域 */}
+          <View className="px-6 mb-8">
+            <BalanceCard totalBalance={safeTotalBalance} accountCount={accounts?.length || 1} />
+          </View>
+
+          {/* AI 分析卡片 (高亮显示) */}
+          <TouchableOpacity
+            onPress={() => router.push('/ai-analysis')}
+            className="mx-6 mb-8 overflow-hidden rounded-2xl shadow-lg shadow-indigo-200"
+          >
+            <View className="bg-indigo-600 p-5 flex-row items-center justify-between">
+              <View className="flex-1">
+                <View className="flex-row items-center mb-1">
+                  <Sparkles size={16} color="#fbbf24" style={{ marginRight: 6 }} />
+                  <Text className="text-indigo-100 font-bold text-xs uppercase">AI 财务顾问</Text>
+                </View>
+                <Text className="text-white font-bold text-lg">生成本周财务周报</Text>
+                <Text className="text-indigo-200 text-xs mt-1">发现 2 笔异常支出，点击查看详情</Text>
+              </View>
+              <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center">
+                <Text className="text-white text-lg">→</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+
+          {/* 交易列表 */}
+          <View className="px-6 flex-1">
+            <View className="flex-row justify-between items-center mb-4">
+              <Text className="text-lg font-bold text-gray-900">最近账单</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/statistics')}>
+                <Text className="text-indigo-600 text-sm font-medium">查看统计</Text>
+              </TouchableOpacity>
+            </View>
+
+            {transactions.length === 0 ? (
+              <View className="bg-white py-12 px-6 rounded-3xl items-center justify-center border border-dashed border-gray-200">
+                <View className="w-16 h-16 bg-gray-50 rounded-full items-center justify-center mb-4">
+                  <Plus size={24} color="#9ca3af" />
+                </View>
+                <Text className="text-gray-400 font-medium">还没有记过账</Text>
+                <Text className="text-gray-300 text-xs mt-1">点击右下角 "+" 记一笔吧</Text>
+              </View>
+            ) : (
+              transactions.map((item) => (
+                <TransactionItem key={item.id} transaction={item} />
+              ))
+            )}
+          </View>
+        </ScrollView>
+
+        {/* 悬浮记账按钮 */}
+        <TouchableOpacity
+          onPress={() => router.push('/(modals)/add-transaction')}
+          className="absolute bottom-6 right-6 w-16 h-16 bg-gray-900 rounded-full items-center justify-center shadow-2xl shadow-gray-500/50"
+          activeOpacity={0.8}
+        >
+          <Plus color="white" size={32} strokeWidth={3} />
+        </TouchableOpacity>
+      </SafeAreaView>
+    </View>
+  );
+};
+
+export default HomeScreen;
